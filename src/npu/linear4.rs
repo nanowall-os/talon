@@ -948,6 +948,7 @@ fn reduce_rows8(
 }
 
 /// Non-temporal stores in the prompt reduce (TALON_NO_NT=1 off).
+#[cfg(target_arch = "aarch64")]
 fn nt_stores() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("TALON_NO_NT").is_none())

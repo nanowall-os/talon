@@ -3,6 +3,8 @@
 //! Register sequence follows Mesa's rocket driver (MIT); the ABI is the vendor rknpu 0.9.8 DRM driver.
 
 pub mod dev;
+// Only the aarch64 attention path calls it.
+#[cfg_attr(not(target_arch = "aarch64"), allow(dead_code))]
 pub mod gemm;
 pub mod linear;
 pub mod linear4;
