@@ -1,0 +1,38 @@
+name: Benchmark or board report
+description: Share how Talon runs on your board
+labels: [benchmark]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: Board, SoC and memory
+      placeholder: Orange Pi 5, RK3588S, 16 GB
+    validations:
+      required: true
+  - type: textarea
+    id: software
+    attributes:
+      label: Software
+      description: Output of `talon --version`, `talon npu-info` and `uname -r`
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Name, size and quantisation, with or without MTP
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Results
+      description: The table printed by `benchmarks/bench.py`, or what does not work
+    validations:
+      required: true
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Conditions
+      description: Cooling, CPU and memory governors, other load, environment variables

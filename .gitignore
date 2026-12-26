@@ -1,0 +1,20 @@
+# Build output
+/target/
+/dist/
+
+# Models are never committed
+*.safetensors
+*.gguf
+/models/
+
+# Local files and credentials
+.env
+.env.*
+*.pem
+*.key
+*.log
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]

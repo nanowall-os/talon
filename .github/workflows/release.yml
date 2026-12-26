@@ -1,0 +1,72 @@
+name: Release
+
+# Push a tag such as v0.1.0 that matches the version in Cargo.toml. See docs/releasing.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the attestation
+      attestations: write
+    env:
+      TARGET: aarch64-unknown-linux-gnu
+      # The binary needs an Armv8.2-A CPU with dotprod, such as the Cortex-A76 cores of the RK3588.
+      RUSTFLAGS: -C target-cpu=cortex-a76
+      TALON_GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches Cargo.toml
+        run: |
+          crate=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          if [ "v$crate" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $crate"
+            exit 1
+          fi
+          echo "NAME=talon-$crate-$TARGET" >> "$GITHUB_ENV"
+
+      # No build cache here: a release is built from scratch.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.92.0"
+          targets: aarch64-unknown-linux-gnu
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: cross
+
+      # cross builds in a container with an older glibc, so the binary runs on Debian 12 and Ubuntu 22.04.
+      - run: cross test --release --locked --target "$TARGET"
+      - run: cross build --release --locked --target "$TARGET"
+
+      - name: Package
+        run: |
+          mkdir -p "dist/$NAME"
+          cp "target/$TARGET/release/talon" LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md CHANGELOG.md "dist/$NAME/"
+          python3 tools/collect_licenses.py "$TARGET" > "dist/$NAME/THIRD_PARTY_LICENSES.txt"
+          tar -C dist --owner=0 --group=0 -czf "dist/$NAME.tar.gz" "$NAME"
+          cd dist && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "Talon $GITHUB_REF_NAME")
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" "dist/$NAME.tar.gz" "dist/$NAME.tar.gz.sha256" "${flags[@]}"

@@ -1,0 +1,6 @@
+nanoWall Talon
+Copyright 2026 nanoWall
+
+This product includes a register map generated from the Mesa 3D project
+(src/gallium/drivers/rocket/registers.xml), licensed under the MIT licence.
+See THIRD_PARTY_NOTICES.md.
