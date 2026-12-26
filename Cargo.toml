@@ -23,7 +23,7 @@ rayon = "1.12.0"
 safetensors = "0.8.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }
 tiny_http = "0.12.0"
 libc = "0.2"
 
